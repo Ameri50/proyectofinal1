@@ -5,7 +5,7 @@ class FirebaseProductManager {
     static let shared = FirebaseProductManager()
     private let db = Firestore.firestore()
     
-    // MARK: - Cargar productos a Firebase
+    // MARK: - Cargar productos a Firebase (Con nuevos campos)
     func uploadProductsToFirebase(completion: @escaping (Bool) -> Void) {
         let products = ProductData.products
         
@@ -37,7 +37,15 @@ class FirebaseProductManager {
                         "priceMultiplier": storage.priceMultiplier
                     ]
                 },
-                "createdAt": Timestamp(date: Date())
+                // 🆕 NUEVOS CAMPOS
+                "stock": product.stock,
+                "rating": product.rating,
+                "reviewCount": product.reviewCount,
+                "isOnSale": product.isOnSale,
+                "discount": product.discount,
+                "inStock": product.inStock,
+                "createdAt": Timestamp(date: Date()),
+                "updatedAt": Timestamp(date: Date())
             ]
             
             self.db.collection("products").document(product.id.uuidString).setData(productData) { error in
@@ -57,7 +65,7 @@ class FirebaseProductManager {
         }
     }
     
-    // MARK: - Cargar productos desde Firebase
+    // MARK: - Cargar productos desde Firebase (Con nuevos campos)
     func fetchProductsFromFirebase(completion: @escaping ([SeedProduct]?) -> Void) {
         db.collection("products").getDocuments { snapshot, error in
             if let error = error {
@@ -77,12 +85,14 @@ class FirebaseProductManager {
             for document in documents {
                 let data = document.data()
                 
+                // Campos requeridos (si faltan, saltar este producto)
                 guard let name = data["name"] as? String,
                       let price = data["price"] as? Double,
                       let category = data["category"] as? String,
                       let imageName = data["imageName"] as? String,
                       let additionalImages = data["additionalImages"] as? [String],
                       let productDescription = data["productDescription"] as? String else {
+                    print("⚠️ Producto incompleto, saltando...")
                     continue
                 }
                 
@@ -110,6 +120,14 @@ class FirebaseProductManager {
                     }
                 }
                 
+                // 🆕 Obtener nuevos campos con valores por defecto
+                let stock = data["stock"] as? Int ?? 50
+                let rating = data["rating"] as? Double ?? 4.5
+                let reviewCount = data["reviewCount"] as? Int ?? 0
+                let isOnSale = data["isOnSale"] as? Bool ?? false
+                let discount = data["discount"] as? Int ?? 0
+                let inStock = data["inStock"] as? Bool ?? true
+                
                 let product = SeedProduct(
                     name: name,
                     price: price,
@@ -118,7 +136,14 @@ class FirebaseProductManager {
                     additionalImages: additionalImages,
                     productDescription: productDescription,
                     colorOptions: colorOptions,
-                    storageOptions: storageOptions
+                    storageOptions: storageOptions,
+                    // 🆕 Pasar nuevos campos
+                    stock: stock,
+                    rating: rating,
+                    reviewCount: reviewCount,
+                    isOnSale: isOnSale,
+                    discount: discount,
+                    inStock: inStock
                 )
                 
                 products.append(product)
@@ -172,6 +197,74 @@ class FirebaseProductManager {
                     print("✅ Todos los productos eliminados")
                     completion(true)
                 }
+            }
+        }
+    }
+    
+    // 🆕 MARCA: - Actualizar precio de un producto
+    func updateProductPrice(productId: String, newPrice: Double, completion: @escaping (Bool) -> Void) {
+        db.collection("products").document(productId).updateData([
+            "price": newPrice,
+            "updatedAt": Timestamp(date: Date())
+        ]) { error in
+            if let error = error {
+                print("❌ Error actualizando precio: \(error.localizedDescription)")
+                completion(false)
+            } else {
+                print("✅ Precio actualizado para producto: \(productId)")
+                completion(true)
+            }
+        }
+    }
+    
+    // 🆕 MARCA: - Actualizar stock de un producto
+    func updateProductStock(productId: String, newStock: Int, completion: @escaping (Bool) -> Void) {
+        let inStock = newStock > 0
+        db.collection("products").document(productId).updateData([
+            "stock": newStock,
+            "inStock": inStock,
+            "updatedAt": Timestamp(date: Date())
+        ]) { error in
+            if let error = error {
+                print("❌ Error actualizando stock: \(error.localizedDescription)")
+                completion(false)
+            } else {
+                print("✅ Stock actualizado: \(newStock) unidades")
+                completion(true)
+            }
+        }
+    }
+    
+    // 🆕 MARCA: - Aplicar descuento a un producto
+    func applyDiscount(productId: String, discountPercent: Int, completion: @escaping (Bool) -> Void) {
+        db.collection("products").document(productId).updateData([
+            "isOnSale": true,
+            "discount": discountPercent,
+            "updatedAt": Timestamp(date: Date())
+        ]) { error in
+            if let error = error {
+                print("❌ Error aplicando descuento: \(error.localizedDescription)")
+                completion(false)
+            } else {
+                print("✅ Descuento de \(discountPercent)% aplicado")
+                completion(true)
+            }
+        }
+    }
+    
+    // 🆕 MARCA: - Actualizar rating de un producto
+    func updateProductRating(productId: String, newRating: Double, reviewCount: Int, completion: @escaping (Bool) -> Void) {
+        db.collection("products").document(productId).updateData([
+            "rating": newRating,
+            "reviewCount": reviewCount,
+            "updatedAt": Timestamp(date: Date())
+        ]) { error in
+            if let error = error {
+                print("❌ Error actualizando rating: \(error.localizedDescription)")
+                completion(false)
+            } else {
+                print("✅ Rating actualizado: \(newRating) ⭐")
+                completion(true)
             }
         }
     }

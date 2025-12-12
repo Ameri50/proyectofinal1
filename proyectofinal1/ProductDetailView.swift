@@ -58,27 +58,15 @@ struct Spline3DViewContainer: UIViewRepresentable {
             <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
             <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/GLTFLoader.js"></script>
             <script>
-                // Configuración de escena optimizada
                 const scene = new THREE.Scene();
-                const camera = new THREE.PerspectiveCamera(
-                    75, 
-                    window.innerWidth / window.innerHeight, 
-                    0.1, 
-                    1000
-                );
-                const renderer = new THREE.WebGLRenderer({ 
-                    antialias: true, 
-                    alpha: true,
-                    powerPreference: 'high-performance',
-                    precision: 'mediump'
-                });
+                const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance', precision: 'mediump' });
                 
                 renderer.setSize(window.innerWidth, window.innerHeight);
                 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
                 renderer.setClearColor(0x000000, 0);
                 document.body.appendChild(renderer.domElement);
                 
-                // Iluminación optimizada
                 const directionalLight = new THREE.DirectionalLight(0xffffff, 1.0);
                 directionalLight.position.set(5, 5, 5);
                 scene.add(directionalLight);
@@ -86,14 +74,12 @@ struct Spline3DViewContainer: UIViewRepresentable {
                 const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
                 scene.add(ambientLight);
                 
-                // Variables globales
                 let model;
                 let isLoaded = false;
                 let autoRotate = true;
                 let rotation = { x: 0, y: 0 };
                 let targetRotation = { x: 0, y: 0 };
                 
-                // Cargar modelo glTF/GLB CON CACHÉ
                 const loader = new THREE.GLTFLoader();
                 
                 loader.load(
@@ -102,14 +88,12 @@ struct Spline3DViewContainer: UIViewRepresentable {
                         model = gltf.scene;
                         scene.add(model);
                         
-                        // Escalar automáticamente
                         const box = new THREE.Box3().setFromObject(model);
                         const size = box.getSize(new THREE.Vector3());
                         const maxDim = Math.max(size.x, size.y, size.z);
                         const scale = 2 / maxDim;
                         model.scale.multiplyScalar(scale);
                         
-                        // Centrar modelo
                         const center = box.getCenter(new THREE.Vector3());
                         model.position.sub(center.multiplyScalar(scale));
                         
@@ -117,7 +101,6 @@ struct Spline3DViewContainer: UIViewRepresentable {
                         isLoaded = true;
                         autoRotate = true;
                         
-                        // Remover loader rápidamente
                         const loaderEl = document.querySelector('.loader');
                         if (loaderEl) {
                             loaderEl.style.opacity = '0';
@@ -127,10 +110,7 @@ struct Spline3DViewContainer: UIViewRepresentable {
                         
                         animate();
                     },
-                    (progress) => {
-                        const percent = Math.round((progress.loaded / progress.total) * 100);
-                        console.log('Cargando: ' + percent + '%');
-                    },
+                    undefined,
                     (error) => {
                         console.error('Error cargando modelo:', error);
                         const loaderEl = document.querySelector('.loader');
@@ -141,10 +121,8 @@ struct Spline3DViewContainer: UIViewRepresentable {
                     }
                 );
                 
-                // Interacción táctil mejorada
-                let touchStartX = 0;
-                let touchStartY = 0;
-                let isTouching = false;
+                let touchStartX = 0, touchStartY = 0, isTouching = false;
+                let mouseDown = false, mouseX = 0, mouseY = 0;
                 
                 document.addEventListener('touchstart', (e) => {
                     touchStartX = e.touches[0].clientX;
@@ -156,13 +134,10 @@ struct Spline3DViewContainer: UIViewRepresentable {
                 document.addEventListener('touchmove', (e) => {
                     if (!isLoaded || !isTouching) return;
                     e.preventDefault();
-                    
                     const deltaX = e.touches[0].clientX - touchStartX;
                     const deltaY = e.touches[0].clientY - touchStartY;
-                    
                     targetRotation.y += deltaX * 0.015;
                     targetRotation.x += deltaY * 0.015;
-                    
                     touchStartX = e.touches[0].clientX;
                     touchStartY = e.touches[0].clientY;
                 });
@@ -171,11 +146,6 @@ struct Spline3DViewContainer: UIViewRepresentable {
                     isTouching = false;
                     autoRotate = true;
                 });
-                
-                // Interacción con mouse
-                let mouseDown = false;
-                let mouseX = 0;
-                let mouseY = 0;
                 
                 document.addEventListener('mousedown', (e) => {
                     mouseDown = true;
@@ -186,13 +156,10 @@ struct Spline3DViewContainer: UIViewRepresentable {
                 
                 document.addEventListener('mousemove', (e) => {
                     if (!isLoaded || !mouseDown) return;
-                    
                     const deltaX = e.clientX - mouseX;
                     const deltaY = e.clientY - mouseY;
-                    
                     targetRotation.y += deltaX * 0.01;
                     targetRotation.x += deltaY * 0.01;
-                    
                     mouseX = e.clientX;
                     mouseY = e.clientY;
                 });
@@ -202,25 +169,16 @@ struct Spline3DViewContainer: UIViewRepresentable {
                     autoRotate = true;
                 });
                 
-                // Animación optimizada
-                let lastTime = Date.now();
-                let frameCount = 0;
-                const targetFPS = 60;
-                
                 function animate() {
                     requestAnimationFrame(animate);
                     
                     if (model) {
-                        // Auto-rotación suave
                         if (autoRotate && isLoaded) {
                             targetRotation.y += 0.008;
                         }
                         
-                        // Interpolación suave
                         rotation.y += (targetRotation.y - rotation.y) * 0.12;
                         rotation.x += (targetRotation.x - rotation.x) * 0.12;
-                        
-                        // Limitar rotación en X
                         rotation.x = Math.max(-Math.PI / 4, Math.min(Math.PI / 4, rotation.x));
                         
                         model.rotation.y = rotation.y;
@@ -230,7 +188,6 @@ struct Spline3DViewContainer: UIViewRepresentable {
                     renderer.render(scene, camera);
                 }
                 
-                // Responsivo
                 window.addEventListener('resize', () => {
                     camera.aspect = window.innerWidth / window.innerHeight;
                     camera.updateProjectionMatrix();
@@ -250,7 +207,7 @@ struct Spline3DViewContainer: UIViewRepresentable {
     func updateUIView(_ uiView: WKWebView, context: Context) {}
 }
 
-// MARK: - Tarjeta de Producto con 3D (Solo modelos 3D, sin imágenes)
+// MARK: - Tarjeta de Producto con 3D
 struct ProductImageCard3D: View {
     @EnvironmentObject var themeManager: ThemeManager
     let modelURL: String?
@@ -258,8 +215,7 @@ struct ProductImageCard3D: View {
     
     var body: some View {
         ZStack {
-            if let modelURL = modelURL {
-                // Mostrar modelo 3D
+            if let modelURL = modelURL, !modelURL.isEmpty {
                 Spline3DViewContainer(modelURL: modelURL)
                     .frame(width: 280, height: 280)
                     .background(Color(UIColor { _ in
@@ -268,24 +224,30 @@ struct ProductImageCard3D: View {
                     .cornerRadius(16)
                     .shadow(color: Color.black.opacity(themeManager.isDarkMode ? 0.3 : 0.08), radius: 10, x: 0, y: 4)
             } else {
-                // Placeholder si no hay modelo 3D disponible
                 ZStack {
                     Color(UIColor { _ in
                         themeManager.isDarkMode ? UIColor(white: 0.12, alpha: 1) : UIColor(white: 0.97, alpha: 1)
                     })
                     
-                    VStack(spacing: 12) {
-                        Image(systemName: "cube.transparent.fill")
-                            .font(.system(size: 64))
-                            .foregroundStyle(.orange.opacity(0.4))
-                        
-                        Text("Modelo 3D")
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(.gray)
-                        
-                        Text(imageName)
-                            .font(.system(size: 11, weight: .regular))
-                            .foregroundStyle(.gray.opacity(0.7))
+                    if !imageName.isEmpty, UIImage(named: imageName) != nil {
+                        Image(imageName)
+                            .resizable()
+                            .scaledToFit()
+                            .padding(16)
+                    } else {
+                        VStack(spacing: 12) {
+                            Image(systemName: "photo.badge.exclamationmark")
+                                .font(.system(size: 54))
+                                .foregroundStyle(.orange.opacity(0.4))
+                            
+                            Text("Imagen no disponible")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(.gray)
+                            
+                            Text(imageName.isEmpty ? "Sin nombre" : imageName)
+                                .font(.system(size: 11, weight: .regular))
+                                .foregroundStyle(.gray.opacity(0.7))
+                        }
                     }
                 }
                 .frame(width: 280, height: 280)
@@ -316,25 +278,25 @@ struct ProductDetailView: View {
     private var subheadlineSize: Double { max(10, fontSize - 2) }
     private var bodySize: Double { fontSize }
     
-    // MARK: - URLs de modelos 3D (Reemplaza con tus URLs de modelos .glb)
+    // MARK: - URLs de modelos 3D válidas
     private let spline3DModels: [String: [String]] = [
         "iPhone": [
-            "https://cdn.jsdelivr.net/npm/three-globe@2.26.8/example/data/earth-blue-marble.glb",
-            "https://cdn.jsdelivr.net/npm/three-globe@2.26.8/example/data/earth-blue-marble.glb",
-            "https://cdn.jsdelivr.net/npm/three-globe@2.26.8/example/data/earth-blue-marble.glb",
-            "https://cdn.jsdelivr.net/npm/three-globe@2.26.8/example/data/earth-blue-marble.glb",
-            "https://cdn.jsdelivr.net/npm/three-globe@2.26.8/example/data/earth-blue-marble.glb",
+            "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+            "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+            "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+            "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+            "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
         ],
         "iPad": [
-            "https://cdn.jsdelivr.net/npm/three-globe@2.26.8/example/data/earth-blue-marble.glb",
-            "https://cdn.jsdelivr.net/npm/three-globe@2.26.8/example/data/earth-blue-marble.glb",
+            "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+            "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
         ],
         "Mac": [
-            "https://cdn.jsdelivr.net/npm/three-globe@2.26.8/example/data/earth-blue-marble.glb",
-            "https://cdn.jsdelivr.net/npm/three-globe@2.26.8/example/data/earth-blue-marble.glb",
+            "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
+            "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
         ],
         "Apple Watch": [
-            "https://cdn.jsdelivr.net/npm/three-globe@2.26.8/example/data/earth-blue-marble.glb",
+            "https://modelviewer.dev/shared-assets/models/Astronaut.glb",
         ]
     ]
     
@@ -429,7 +391,7 @@ struct ProductDetailView: View {
             
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    // MARK: - Hero Image Section CON 3D
+                    // MARK: - Hero Image Section
                     ZStack(alignment: .topTrailing) {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 12) {
@@ -449,29 +411,38 @@ struct ProductDetailView: View {
                         }
                         .frame(height: 340)
                         
-                        // Botón Fullscreen
-                        Button(action: { showFullscreen3D = true }) {
-                            HStack(spacing: 6) {
-                                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                                    .font(.system(size: 12, weight: .semibold))
-                                Text("3D")
-                                    .font(.system(size: 11, weight: .semibold))
+                        if comments.isEmpty {
+                            Button(action: { showFullscreen3D = true }) {
+                                VStack(spacing: 8) {
+                                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                        .font(.system(size: 20, weight: .semibold))
+                                        .foregroundStyle(.orange)
+                                    Text("Sé el primero en comentar")
+                                        .font(.system(size: bodySize + 0.5, weight: .semibold))
+                                        .foregroundStyle(themeManager.isDarkMode ? .white : .black)
+                                    Text("Comparte tu experiencia")
+                                        .font(.system(size: subheadlineSize, weight: .regular))
+                                        .foregroundStyle(.gray)
+                                }
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 40)
                             }
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                LinearGradient(
-                                    gradient: Gradient(colors: [.orange, .orange.opacity(0.7)]),
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                )
-                            )
-                            .cornerRadius(16)
-                            .padding(12)
+                            .padding(.horizontal, 16)
+                        } else {
+                            VStack(spacing: 12) {
+                                ForEach(comments.indices, id: \.self) { index in
+                                    CommentCard(
+                                        comment: comments[index],
+                                        fontSize: fontSize,
+                                        index: index + 1
+                                    )
+                                    .environmentObject(themeManager)
+                                }
+                            }
+                            .padding(.horizontal, 16)
                         }
                     }
-                    .padding(.vertical, 24)
+                    .padding(.bottom, 32)
                     
                     // MARK: - Product Header
                     VStack(alignment: .leading, spacing: 14) {
@@ -508,7 +479,6 @@ struct ProductDetailView: View {
                     .padding(.bottom, 24)
                     .padding(.top, 8)
                     
-                    // MARK: - Divider
                     Divider()
                         .padding(.horizontal, 16)
                         .padding(.bottom, 24)
@@ -753,16 +723,13 @@ struct ProductDetailView: View {
                                     .font(.system(size: 48))
                                     .foregroundStyle(.orange.opacity(0.2))
                                 
-                                Text("Sé el primero en comentar")
-                                    .font(.system(size: bodySize + 0.5, weight: .semibold))
-                                    .foregroundStyle(themeManager.isDarkMode ? .white : .black)
-                                
-                                Text("Comparte tu experiencia")
-                                    .font(.system(size: subheadlineSize, weight: .regular))
+                                Text("Sé el primero en comentar este producto.")
+                                    .font(.system(size: bodySize, weight: .medium))
                                     .foregroundStyle(.gray)
+                                    .multilineTextAlignment(.center)
+                                    .padding(.horizontal, 32)
                             }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 40)
+                            .padding(.top, 24)
                         } else {
                             VStack(spacing: 12) {
                                 ForEach(comments.indices, id: \.self) { index in
@@ -775,9 +742,10 @@ struct ProductDetailView: View {
                                 }
                             }
                             .padding(.horizontal, 16)
+                            .padding(.top, 12)
                         }
                     }
-                    .padding(.bottom, 32)
+                    .padding(.bottom, 40)
                 }
             }
             
@@ -851,7 +819,7 @@ struct ProductDetailView: View {
     }
 }
 
-// MARK: - Supporting Views
+// MARK: - CommentCard
 struct CommentCard: View {
     @EnvironmentObject var themeManager: ThemeManager
     let comment: String

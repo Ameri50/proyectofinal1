@@ -18,30 +18,63 @@ struct SafeImage: View {
         ZStack {
             backgroundColor
             
-            // Verificar si imageName no está vacío Y existe en Assets
-            if !imageName.isEmpty {
+            // Verificar si la imagen existe en Assets
+            if !imageName.isEmpty && UIImage(named: imageName) != nil {
                 Image(imageName)
                     .resizable()
                     .scaledToFit()
-                    .onAppear {
-                        // Validar que la imagen existe en Assets
-                        if UIImage(named: imageName) == nil {
-                            print("⚠️ Imagen no encontrada en Assets: \(imageName)")
-                        }
-                    }
+                    .padding(8)
             } else if let systemName = systemName {
                 // Usar systemName como fallback
                 Image(systemName: systemName)
                     .font(.system(size: size * 0.6))
-                    .foregroundStyle(.orange.opacity(0.5))
+                    .foregroundStyle(.orange)
             } else {
                 // Placeholder por defecto
-                Image(systemName: "cube.transparent.fill")
-                    .font(.system(size: size * 0.6))
-                    .foregroundStyle(.orange.opacity(0.5))
+                VStack(spacing: 8) {
+                    Image(systemName: "photo.badge.exclamationmark")
+                        .font(.system(size: size * 0.5))
+                        .foregroundStyle(.red.opacity(0.6))
+                    
+                    Text("No image")
+                        .font(.caption2)
+                        .foregroundStyle(.red)
+                }
             }
         }
         .frame(width: size, height: size)
         .cornerRadius(10)
     }
 }
+
+// MARK: - Preview para Testing
+#if DEBUG
+struct SafeImage_Previews: PreviewProvider {
+    static var previews: some View {
+        VStack(spacing: 20) {
+            // Imagen válida (si existe en Assets)
+            SafeImage(
+                imageName: "validImage",
+                size: 100,
+                backgroundColor: Color.gray.opacity(0.2)
+            )
+            
+            // Imagen no existente con fallback de systemName
+            SafeImage(
+                imageName: "invalidImage",
+                systemName: "star.fill",
+                size: 100,
+                backgroundColor: Color.blue.opacity(0.2)
+            )
+            
+            // Imagen no existente sin fallback
+            SafeImage(
+                imageName: "missingImage",
+                size: 100,
+                backgroundColor: Color.orange.opacity(0.2)
+            )
+        }
+        .padding()
+    }
+}
+#endif
